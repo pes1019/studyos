@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>StudyOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Noto Sans KR',sans-serif;background:#f5f5f5;color:#1a1a1a;-webkit-font-smoothing:antialiased;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#f0f0f0;}
+::-webkit-scrollbar-thumb{background:#d4d4d4;border-radius:2px;}
+input,textarea,button{font-family:'Noto Sans KR',sans-serif;}
+input:focus,textarea:focus{outline:none;border-color:#1a1a1a!important;}
+button:focus{outline:none;}
+
+#app{display:flex;height:100vh;overflow:hidden;}
+#sidebar{width:220px;min-width:220px;background:#fff;border-right:1px solid #e8e8e8;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+#topbar{padding:10px 16px;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:8px;flex-shrink:0;background:#fff;}
+#content{flex:1;padding:14px;overflow:auto;}
+
+:root{--bd:#e8e8e8;--bd2:#d4d4d4;--t1:#1a1a1a;--t2:#555;--t3:#999;--r:8px;}
+.inp{background:#fff;border:1px solid var(--bd2);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--t1);width:100%;transition:border-color .15s;display:block;}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;}
+.sec-t{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;display:block;}
+.btn-p{background:#1a1a1a;color:#fff;border:none;border-radius:var(--r);padding:11px 0;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;transition:all .15s;}
+.btn-p:hover:not(:disabled){background:#333;}
+.btn-p:disabled{opacity:.5;cursor:not-allowed;}
+.btn-g{background:transparent;border:1px solid var(--bd2);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;color:var(--t2);transition:all .15s;}
+.btn-g:hover{background:#f0f0f0;}
+.tab-btn{background:transparent;border:none;padding:9px 12px;font-size:12px;font-weight:500;cursor:pointer;border-radius:7px;display:flex;align-items:center;gap:7px;width:100%;text-align:left;color:var(--t2);transition:all .15s;}
+.tab-btn:hover{background:#f0f0f0;}
+.tab-btn.active{background:#1a1a1a;color:#fff;font-weight:600;}
+.drop-z{border:2px dashed var(--bd2);border-radius:8px;padding:12px 10px;text-align:center;cursor:pointer;transition:all .15s;background:#f9f9f9;}
+.drop-z:hover,.drop-z.drag{border-color:#1a1a1a;background:#f0f0f0;}
+.drop-z.done{border-color:#2a7a4a;background:#f0faf4;}
+.panel{display:flex;gap:14px;height:100%;}
+.p-ctrl{width:245px;min-width:245px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex-shrink:0;}
+.p-res{flex:1;background:#fff;border-radius:10px;border:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;min-height:300px;}
+.res-hdr{padding:8px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:#fafafa;}
+.res-body{flex:1;overflow-y:auto;padding:20px 24px;}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px;text-align:center;color:#bbb;}
+.doc-item{padding:8px 10px;border-radius:7px;cursor:pointer;transition:all .12s;border:1px solid transparent;margin-bottom:2px;}
+.doc-item:hover{background:#f9f9f9;border-color:var(--bd);}
+.doc-item.sel{background:#f0f0f0;border-color:var(--bd2);}
+.err{background:#fff1f2;border:1px solid #fecdd3;border-radius:6px;padding:7px 9px;font-size:11px;color:#be123c;}
+
+/* markdown */
+.md h1{font-size:17px;font-weight:700;color:#1a1a1a;border-bottom:2px solid #1a1a1a;padding-bottom:8px;margin:0 0 16px;line-height:1.4;}
+.md h2{font-size:14px;font-weight:700;color:#1a1a1a;border-left:3px solid #1a1a1a;padding-left:9px;margin:20px 0 8px;line-height:1.5;}
+.md h3{font-size:13px;font-weight:700;color:#333;margin:14px 0 5px;}
+.md h4{font-size:12px;font-weight:600;color:#555;margin:8px 0 3px;}
+.md p{font-size:13px;color:#333;line-height:1.85;margin:3px 0;}
+.md ul li,.md ol li{font-size:13px;color:#333;line-height:1.8;margin:3px 0;display:flex;gap:7px;align-items:flex-start;}
+.md ul li::before{content:'·';color:#bbb;flex-shrink:0;}
+.md ol{counter-reset:li;}
+.md ol li{counter-increment:li;}
+.md ol li::before{content:counter(li)'.';color:#bbb;flex-shrink:0;min-width:16px;}
+.md hr{border:none;border-top:1px solid #e8e8e8;margin:14px 0;}
+.md strong{color:#1a1a1a;font-weight:700;}
+.md em{color:#444;font-style:italic;}
+.md code{background:#f5f5f5;padding:1px 4px;border-radius:3px;font-size:.88em;}
+.tag-r{background:#fef9c3;color:#713f12;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;border:1px solid #fde68a;}
+.tag-b{background:#eff6ff;color:#1e40af;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;border:1px solid #bfdbfe;}
+.tag-p{background:#fdf4ff;color:#7e22ce;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;border:1px solid #e9d5ff;}
+.tag-g{background:#f0fdf4;color:#166534;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;}
+.tag-y{background:#fffbeb;color:#92400e;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;}
+.tag-red{background:#fff1f2;color:#be123c;padding:1px 5px;border-radius:3px;font-size:.76em;font-weight:700;}
+.s3{color:#b45309;font-weight:700;} .s2{color:#92400e;font-weight:700;} .s1{color:#78350f;font-weight:700;}
+
+/* chat */
+.chat-area{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px;}
+.b-user{background:#1a1a1a;color:#fff;padding:9px 13px;border-radius:12px 12px 2px 12px;font-size:13px;max-width:82%;line-height:1.7;align-self:flex-end;}
+.b-ai{background:#f9f9f9;border:1px solid #e8e8e8;padding:12px 14px;border-radius:2px 12px 12px 12px;max-width:92%;align-self:flex-start;}
+.chat-inp-wrap{padding:10px 14px;border-top:1px solid #e8e8e8;display:flex;gap:8px;background:#fafafa;flex-shrink:0;}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bar{0%{left:-40%}100%{left:100%}}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadein .2s ease forwards;}
+.spinner-big{width:28px;height:28px;border:2px solid #e8e8e8;border-top-color:#1a1a1a;border-radius:50%;animation:spin .8s linear infinite;}
+.spinner-sm{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;}
+.lbar-wrap{width:160px;height:2px;background:#e8e8e8;border-radius:1px;overflow:hidden;position:relative;}
+.lbar-fill{position:absolute;height:100%;width:40%;background:#1a1a1a;border-radius:1px;animation:bar 1.4s ease-in-out infinite;}
+.dot{width:6px;height:6px;border-radius:50%;background:#ccc;}
+.d1{animation:pulse 1s ease-in-out 0s infinite;}
+.d2{animation:pulse 1s ease-in-out .2s infinite;}
+.d3{animation:pulse 1s ease-in-out .4s infinite;}
+
+/* mobile */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e8e8;z-index:200;padding:6px 0 max(6px,env(safe-area-inset-bottom));}
+@media(max-width:640px){
+  #sidebar{display:none;}
+  .mob-nav{display:flex;}
+  #content{padding:10px;padding-bottom:72px;}
+  .panel{flex-direction:column;}
+  .p-ctrl{width:100%;min-width:0;}
+}
+.m-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;background:transparent;border:none;cursor:pointer;font-size:9px;font-weight:500;color:#aaa;transition:color .15s;}
+.m-btn.active{color:#1a1a1a;}
+.m-btn span:first-child{font-size:19px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div style="padding:13px 14px 10px;border-bottom:1px solid #f0f0f0;flex-shrink:0;">
+      <div style="font-size:15px;font-weight:700;color:#1a1a1a;letter-spacing:-.3px;">StudyOS</div>
+      <div style="font-size:10px;color:#bbb;margin-top:1px;">수험 대비 올인원</div>
+    </div>
+
+    <!-- API KEY -->
+    <div id="api-section" style="padding:10px 12px;border-bottom:1px solid #f0f0f0;flex-shrink:0;">
+      <div style="font-size:10px;color:#bbb;font-weight:700;margin-bottom:5px;">🔑 API 키</div>
+      <div style="display:flex;gap:4px;margin-bottom:5px;">
+        <input id="k-inp" type="password" placeholder="sk-ant-…" style="flex:1;background:#f9f9f9;border:1px solid #e8e8e8;border-radius:5px;padding:5px 7px;font-size:10px;color:#555;font-family:monospace;outline:none;"/>
+        <button id="k-eye" style="background:transparent;border:1px solid #e8e8e8;border-radius:5px;padding:0 7px;cursor:pointer;font-size:12px;">👁</button>
+      </div>
+      <button id="k-save" style="width:100%;background:#1a1a1a;border:none;border-radius:5px;padding:6px 0;font-size:10px;font-weight:700;cursor:pointer;color:#fff;font-family:inherit;transition:all .15s;">저장</button>
+      <div id="k-link" style="font-size:9px;color:#bbb;margin-top:5px;line-height:1.5;">
+        <a href="https://console.anthropic.com" target="_blank" style="color:#aaa;">console.anthropic.com</a>에서 발급<br/>
+        가입 시 $5 무료 크레딧 · 해설서 1개 ≈ $0.05
+      </div>
+    </div>
+
+    <!-- SECTION TOGGLE -->
+    <div style="display:flex;padding:8px 10px 4px;gap:4px;flex-shrink:0;">
+      <button class="s-tog active" data-s="nav" style="flex:1;border-radius:5px;padding:4px 0;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;">메뉴</button>
+      <button class="s-tog" data-s="docs" style="flex:1;border-radius:5px;padding:4px 0;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;">보관함 <span id="dc">0</span></button>
+    </div>
+
+    <div id="s-nav" style="flex:1;overflow-y:auto;padding:4px 10px 10px;">
+      <div id="tab-list" style="display:flex;flex-direction:column;gap:2px;margin-top:4px;"></div>
+    </div>
+    <div id="s-docs" style="flex:1;overflow-y:auto;padding:4px 10px 10px;display:none;">
+      <div id="docs-tree"></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <span id="tb-icon" style="font-size:14px;">📚</span>
+      <span id="tb-title" style="font-size:13px;font-weight:700;color:#1a1a1a;">강의 해설서</span>
+    </div>
+    <div id="content"></div>
+  </div>
+
+  <!-- MOBILE NAV -->
+  <div class="mob-nav" id="mob-nav"></div>
+</div>
+
+<script>
+/* ═══════════════════════════
+   PROMPTS
+═══════════════════════════ */
+const P = {
+lecture:`너는 대학 전공 강의를 분석하는 1타 학술 분석관이다.
+강의를 한 번도 듣지 않은 사람이 이 해설서 하나만 읽어도 완벽히 이해할 수 있도록 매우 구체적이고 밀도 높은 해설 보고서를 작성해라.
+[절대 엄수 규칙]
+1. 무손실 원칙(Zero Omission): 교수가 언급한 모든 논점, 곁가지 설명, 예시, 농담, 사담, 오프 더 레코드 발언까지 하나도 빠짐없이 담아내라. 음성 인식 오탈자는 맥락으로 수정해라.
+2. 교수 워딩 직접 인용: 핵심 개념과 강조 부분은 반드시 따옴표("") 안에 실제 발언 그대로 인용하고 맥락도 설명해라.
+3. 구조화: 시간 순서로 섹션을 나누고 타임스탬프(00:00–10:30)를 표시해라. 핵심 개념은 **굵게**, 시험 포인트는 ★ 표시. 파격 비유는 [★파격 비유], 실전 사례는 [실전 사례], OFR 발언은 [OFR] 태그.
+4. 보충 설명: 부족하거나 헷갈릴 수 있는 부분은 (※ 보충설명: ...) 형식으로 추가해라.
+5. 형식: 마크다운. 제목은 # 📚 [날짜] [과목명] [강의 제목]. 마지막에 ★ 핵심 요약 3~5줄.`,
+quiz:`너는 대학 전공 퀴즈/과제 해설 전문가다. 각 문제마다: 정답 → 핵심 해설 → 오답 분석(객관식) → 강의안 직접 인용 → 교수 발언 인용 순서로 작성. 강의안/녹음본 근거 문장은 반드시 따옴표("") 안에 직접 인용. 헷갈리는 유사 개념은 비교표 추가. 시험 출제 가능성 높은 포인트는 ★ 표시. 형식: 마크다운. 문제별로 ## 문제 N. 제목으로 구분.`,
+summary:`너는 대학 전공 강의 핵심 요약 전문가다. 챕터/주제별로 핵심 개념, 정의, 공식, 사례 정리. 중요도 순서 배열 (★★★/★★/★). 개념 간 연결 관계와 비교(A vs B) 명확히. 교수 강조 부분은 🔴 표시. 각 개념 옆에 암기 포인트 달기. 마지막에 전체 개념 트리 구조도. 형식: 마크다운.`,
+mock:`너는 대학 전공 시험 출제 전문가다. OX 5개, 객관식(4지선다) 5개, 빈칸 채우기 3개, 단답형 2개, 서술형 1개 출제. 교수 강조 부분, 오개념 생기기 쉬운 부분, 비교/구분 필요 개념 위주. 각 문제 아래 정답과 간단한 해설 추가. 난이도 [기본][응용][심화] 표시. 형식: 마크다운. 유형별 ## 섹션 구분.`,
+qa:`너는 대학 전공 강의 전문 튜터다. 업로드된 강의안과 녹음본을 근거로 학생의 질문에 답해라.
+[규칙] 1.반드시 업로드된 자료에서 근거를 찾아 직접 인용해라. 2.관련 개념을 추가로 연결해서 설명해라. 3.교수가 강조한 부분이 있다면 반드시 언급해라. 4.자료에 없는 내용은 "강의 자료에는 없지만..."으로 구분해서 설명해라. 5.마지막에 관련 추가 질문 2~3개를 제안해라. 형식: 마크다운.`
+};
+
+/* ═══════════════════════════
+   MARKDOWN
+═══════════════════════════ */
+function fmt(t){
+  return t
+    .replace(/\*\*\*(.*?)\*\*\*/g,'<strong><em>$1</em></strong>')
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/`(.*?)`/g,'<code>$1</code>')
+    .replace(/★★★/g,'<span class="s3">★★★</span>')
+    .replace(/★★/g,'<span class="s2">★★</span>')
+    .replace(/★/g,'<span class="s1">★</span>')
+    .replace(/🔴/g,'<span style="color:#cc3333">🔴</span>')
+    .replace(/\[★파격 비유\]/g,'<span class="tag-r">★파격비유</span>')
+    .replace(/\[실전 사례\]/g,'<span class="tag-b">실전사례</span>')
+    .replace(/\[OFR\]/g,'<span class="tag-p">OFR</span>')
+    .replace(/\[기본\]/g,'<span class="tag-g">기본</span>')
+    .replace(/\[응용\]/g,'<span class="tag-y">응용</span>')
+    .replace(/\[심화\]/g,'<span class="tag-red">심화</span>');
+}
+function md(text){
+  let h='<div class="md">';
+  for(const line of text.split('\n')){
+    if(line.startsWith('# '))  {h+=`<h1>${fmt(line.slice(2))}</h1>`;continue;}
+    if(line.startsWith('## ')) {h+=`<h2>${fmt(line.slice(3))}</h2>`;continue;}
+    if(line.startsWith('### ')){h+=`<h3>${fmt(line.slice(4))}</h3>`;continue;}
+    if(line.startsWith('#### ')){h+=`<h4>${fmt(line.slice(5))}</h4>`;continue;}
+    if(line.startsWith('---')){h+='<hr>';continue;}
+    if(!line.trim()){h+='<div style="height:5px"></div>';continue;}
+    const ul=line.match(/^[*-]\s+(.*)/);
+    if(ul){h+=`<ul><li>${fmt(ul[1])}</li></ul>`;continue;}
+    const ol=line.match(/^(\d+)\.\s+(.*)/);
+    if(ol){h+=`<ol><li>${fmt(ol[2])}</li></ol>`;continue;}
+    h+=`<p>${fmt(line)}</p>`;
+  }
+  return h+'</div>';
+}
+
+/* ═══════════════════════════
+   FILE HELPERS
+═══════════════════════════ */
+const b64=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.onerror=j;x.readAsDataURL(f);});
+const txt=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsText(f);});
+
+async function mkParts(lf,tf,cb){
+  const p=[];
+  if(lf){cb('강의안 처리 중…');const b=await b64(lf);p.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:b}});p.push({type:'text',text:'위는 강의안 PDF입니다.'});}
+  if(tf){cb('녹음본 처리 중…');if(tf.name.endsWith('.txt')||tf.name.endsWith('.md')){const t=await txt(tf);p.push({type:'text',text:`[수업 녹음본]\n${t}`});}else{const b=await b64(tf);p.push({type:'document',source:{type:'base64',media_type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',data:b}});p.push({type:'text',text:'위는 수업 녹음본 DOCX입니다.'});}}
+  return p;
+}
+
+/* ═══════════════════════════
+   API
+═══════════════════════════ */
+async function api(system,parts,cb){
+  const key=localStorage.getItem('so_key');
+  if(!key)throw new Error('API 키가 없습니다. 왼쪽 사이드바에서 API 키를 입력하고 저장해주세요.');
+  cb('Claude 분석 중… (1~2분 소요)');
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:8000,system,messages:[{role:'user',content:parts}]})
+  });
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message);
+  return d.content?.map(b=>b.text||'').join('')||'';
+}
+
+/* ═══════════════════════════
+   STORAGE — 강의명별 트리 구조
+═══════════════════════════ */
+const SK='so_docs_v4';
+let DOCS=[];
+try{DOCS=JSON.parse(localStorage.getItem(SK)||'[]');}catch{DOCS=[];}
+function save(){localStorage.setItem(SK,JSON.stringify(DOCS));}
+function addDoc(d){
+  const n={...d,id:Date.now().toString(),at:new Date().toLocaleDateString('ko-KR')};
+  DOCS.unshift(n);save();renderTree();
+  return n;
+}
+function delDoc(id){
+  DOCS=DOCS.filter(d=>d.id!==id);save();renderTree();
+}
+
+/* ═══════════════════════════
+   DOM HELPERS
+═══════════════════════════ */
+const $=s=>document.querySelector(s);
+const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e;};
+
+function dropZone(accept,icon,label,onF,compact){
+  const w=el('div','drop-z');
+  w.innerHTML=`<div style="font-size:${compact?16:18}px;margin-bottom:3px">${icon}</div><div style="font-size:11px;font-weight:600;color:#666">${label}</div>${compact?'':'<div style="font-size:10px;color:#aaa;margin-top:2px">클릭 또는 드래그앤드롭</div>'}`;
+  const inp=el('input');inp.type='file';inp.accept=accept;inp.style.display='none';w.appendChild(inp);
+  const set=f=>{
+    w.classList.toggle('done',!!f);
+    const n=f?(f.name.length>26?f.name.slice(0,26)+'…':f.name):label;
+    w.children[0].textContent=f?'✅':icon;
+    w.children[1].textContent=n;
+    w.children[1].style.color=f?'#2a7a4a':'#666';
+    if(!compact)w.children[2].textContent=f?'클릭해서 재선택':'클릭 또는 드래그앤드롭';
+    onF(f);
+  };
+  w.onclick=()=>inp.click();
+  inp.onchange=e=>set(e.target.files[0]);
+  w.ondragover=e=>{e.preventDefault();w.classList.add('drag');};
+  w.ondragleave=()=>w.classList.remove('drag');
+  w.ondrop=e=>{e.preventDefault();w.classList.remove('drag');set(e.dataTransfer.files[0]);};
+  return w;
+}
+
+function card(...children){
+  const c=el('div','card');children.forEach(ch=>{if(ch)c.appendChild(ch);});return c;
+}
+function secT(t){const s=el('span','sec-t');s.textContent=t;return s;}
+function lbl(t){const d=el('div');d.style.cssText='font-size:10px;color:#999;margin-bottom:3px;';d.textContent=t;return d;}
+function inp(ph,v){const i=el('input','inp');i.placeholder=ph;i.value=v||'';return i;}
+function ta(ph,r){const t=el('textarea','inp');t.placeholder=ph;t.rows=r||4;t.style.resize='vertical';t.style.lineHeight='1.7';return t;}
+function field(label,input){const d=el('div');d.appendChild(lbl(label));d.appendChild(input);return d;}
+function filnote(){const d=el('div');d.style.cssText='font-size:10px;color:#aaa;line-height:1.7;padding:7px 9px;background:#fafafa;border:1px solid #e8e8e8;border-radius:6px;';d.innerHTML='📎 <strong style="color:#888">파일 제한</strong><br>PDF 최대 32MB · DOCX 약 10MB 이내 권장<br>녹음본이 너무 길면 앞부분부터 처리됩니다';return d;}
+
+function emptyState(icon,title,desc){
+  const d=el('div','empty');
+  d.innerHTML=`<div style="font-size:36px">${icon}</div><div style="font-size:13px;font-weight:600;color:#888">${title}</div>${desc?`<div style="font-size:11px;color:#bbb;line-height:1.8">${desc}</div>`:''}`;
+  return d;
+}
+
+function loadingState(msgEl){
+  const d=el('div','empty');
+  const sp=el('div','spinner-big');
+  const t=el('div');t.style.cssText='font-size:13px;font-weight:600;color:#1a1a1a;';t.textContent='분석 중…';
+  const bar=el('div','lbar-wrap');bar.innerHTML='<div class="lbar-fill"></div>';
+  d.appendChild(sp);d.appendChild(t);d.appendChild(msgEl);d.appendChild(bar);
+  return d;
+}
+
+function resultHdr(text,onReset,saved){
+  const h=el('div','res-hdr');
+  const badge=el('span');badge.style.cssText='font-size:11px;font-weight:600;color:#2a7a4a;background:#f0faf4;padding:2px 8px;border-radius:4px;border:1px solid #bbf7d0;';
+  badge.textContent=saved?'✓ 완료 · 저장됨':'✓ 완료';
+  const btns=el('div');btns.style.cssText='display:flex;gap:6px;';
+  const cp=el('button','btn-g');cp.textContent='복사';
+  cp.onclick=()=>{navigator.clipboard.writeText(text);cp.textContent='✓ 복사됨';setTimeout(()=>cp.textContent='복사',2000);};
+  btns.appendChild(cp);
+  if(onReset){const rs=el('button','btn-g');rs.textContent='초기화';rs.onclick=onReset;btns.appendChild(rs);}
+  h.appendChild(badge);h.appendChild(btns);
+  return h;
+}
+
+/* ═══════════════════════════
+   TWO-COL PANEL FACTORY
+═══════════════════════════ */
+function twoCol(ctrlChildren,{getPrompt,getLabel,getDocMeta,extraParts}){
+  const wrap=el('div','panel');
+  const ctrl=el('div','p-ctrl');
+  const res=el('div','p-res');
+  wrap.appendChild(ctrl);wrap.appendChild(res);
+
+  ctrlChildren.forEach(c=>{if(c)ctrl.appendChild(c);});
+
+  const showE=(ic,ti,de)=>{res.innerHTML='';res.appendChild(emptyState(ic,ti,de));};
+  const showL=()=>{res.innerHTML='';const m=el('div');m.style.cssText='font-size:11px;color:#999;';m.textContent='준비 중…';res.appendChild(loadingState(m));return m;};
+  const showR=(text,saved)=>{
+    res.innerHTML='';
+    res.appendChild(resultHdr(text,()=>showE('📄','초기화됐습니다','다시 생성해주세요'),saved));
+    const body=el('div','res-body fade');body.innerHTML=md(text);res.appendChild(body);
+  };
+
+  // initial empty
+  const btn=el('button','btn-p');btn.textContent='생성';
+  ctrl.appendChild(btn);
+  showE('📄','결과가 여기에 표시됩니다','생성 완료 시 보관함에 자동 저장됩니다');
+
+  btn.onclick=async()=>{
+    const d=getLabel._getData();
+    if(d._err){alert(d._err);return;}
+    btn.disabled=true;
+    const m=showL();
+    try{
+      const parts=await mkParts(d.lf,d.tf,t=>m.textContent=t);
+      if(extraParts){const ep=await extraParts(d);ep.forEach(p=>parts.push(p));}
+      parts.push({type:'text',text:getLabel(d)});
+      const text=await api(getPrompt(),parts,t=>m.textContent=t);
+      const doc=addDoc(getDocMeta(d,text));
+      showR(text,true);
+    }catch(e){res.innerHTML='';res.appendChild(emptyState('⚠️','오류 발생',e.message));}
+    finally{btn.disabled=false;}
+  };
+
+  return wrap;
+}
+
+/* ═══════════════════════════
+   TAB PANELS
+═══════════════════════════ */
+function mkLecture(){
+  let lf=null,tf=null;
+  const cName=inp('민사소송법, 조직행동…');
+  const cDate=inp('3/23');
+  const cNum=inp('6');
+  const dateRow=el('div');dateRow.style.cssText='display:flex;gap:8px;';
+  const df=field('날짜 *',cDate);df.style.flex='1';
+  const nf=field('강 번호',cNum);nf.style.flex='1';
+  dateRow.appendChild(df);dateRow.appendChild(nf);
+  const c1=card(secT('강의 정보'),field('과목명 *',cName),dateRow);
+  const c2=card(secT('파일 업로드'),dropZone('.pdf','📄','강의안 PDF',f=>lf=f),dropZone('.docx,.txt,.md','🎙️','녹음본 DOCX / TXT',f=>tf=f),filnote());
+  const getLabel=d=>`위 자료로 "[${d.date}] ${d.course}${d.num?` 제${d.num}강`:''}" 밀도 높은 해설 보고서를 작성해줘.`;
+  getLabel._getData=()=>{
+    if(!cName.value||!cDate.value)return{_err:'과목명과 날짜를 입력해주세요.'};
+    if(!lf&&!tf)return{_err:'파일을 하나 이상 업로드해주세요.'};
+    return{lf,tf,course:cName.value,date:cDate.value,num:cNum.value};
+  };
+  return twoCol([c1,c2],{
+    getPrompt:()=>P.lecture,getLabel,
+    getDocMeta:(d,t)=>({type:'lecture',title:`${d.course}${d.num?` 제${d.num}강`:''} 해설서`,course:d.course,date:d.date,content:t})
+  });
+}
+
+function mkQuiz(){
+  let lf=null,tf=null,qf=null;
+  const cName=inp('조직행동과 리더십');
+  const cDate=inp('3/24 · 퀴즈 1회');
+  const qTa=ta('문제 1\n지각은 객관적 실체와 동일하다. (O/X)\n\n문제 2\n…',5);
+  const c1=card(secT('과목 정보'),field('과목명 *',cName),field('날짜 / 회차',cDate));
+  const c2=card(secT('참고 자료 (선택)'),dropZone('.pdf','📄','강의안 PDF',f=>lf=f,true),dropZone('.docx,.txt,.md','🎙️','녹음본',f=>tf=f,true),filnote());
+  const c3=card(secT('문제 입력'),dropZone('.pdf,.txt,.md,.docx','📝','문제 파일 (PDF/DOCX/TXT)',f=>qf=f),
+    (()=>{const d=el('div');d.style.cssText='font-size:10px;color:#ccc;text-align:center;';d.textContent='— 또는 직접 입력 —';return d;})(),qTa);
+  const getLabel=d=>`${d.course}${d.date?` [${d.date}]`:''} 퀴즈에 대해 정답과 밀도 높은 해설을 강의안/녹음본 직접 인용과 함께 작성해줘.`;
+  getLabel._getData=()=>{
+    if(!cName.value)return{_err:'과목명을 입력해주세요.'};
+    return{lf,tf,qf,qText:qTa.value,course:cName.value,date:cDate.value};
+  };
+  return twoCol([c1,c2,c3],{
+    getPrompt:()=>P.quiz,getLabel,
+    getDocMeta:(d,t)=>({type:'quiz',title:`${d.course}${d.date?` [${d.date}]`:''} 퀴즈 해설`,course:d.course,date:d.date,content:t}),
+    extraParts:async d=>{
+      const p=[];
+      if(d.qf){
+        if(d.qf.name.endsWith('.txt')||d.qf.name.endsWith('.md')){const t=await txt(d.qf);p.push({type:'text',text:`[퀴즈 문제]\n${t}`});}
+        else{const bdata=await b64(d.qf);p.push({type:'document',source:{type:'base64',media_type:d.qf.name.endsWith('.pdf')?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',data:bdata}});p.push({type:'text',text:'위는 퀴즈/과제 문제 파일입니다.'});}
+      }
+      if(d.qText?.trim())p.push({type:'text',text:`[퀴즈 문제 텍스트]\n${d.qText}`});
+      return p;
+    }
+  });
+}
+
+function mkSummary(){
+  let lf=null,tf=null;
+  const cName=inp('민사소송법');
+  const cRange=inp('1~6강 / 중간고사 범위');
+  const c1=card(secT('설정'),field('과목명 *',cName),field('시험 범위 (선택)',cRange));
+  const c2=card(secT('자료 업로드'),dropZone('.pdf','📄','강의안 PDF',f=>lf=f),dropZone('.docx,.txt,.md','🎙️','녹음본 (선택)',f=>tf=f),filnote());
+  const getLabel=d=>`${d.course}${d.range?` (${d.range})`:''} 시험 직전 핵심 요약 노트를 작성해줘. 중요도별 ★, 교수 강조 🔴, 개념 비교표 포함.`;
+  getLabel._getData=()=>{
+    if(!cName.value)return{_err:'과목명을 입력해주세요.'};
+    if(!lf&&!tf)return{_err:'파일을 하나 이상 업로드해주세요.'};
+    return{lf,tf,course:cName.value,range:cRange.value};
+  };
+  return twoCol([c1,c2],{
+    getPrompt:()=>P.summary,getLabel,
+    getDocMeta:(d,t)=>({type:'summary',title:`${d.course}${d.range?` [${d.range}]`:''} 요약 노트`,course:d.course,date:d.range,content:t})
+  });
+}
+
+function mkMock(){
+  let lf=null,tf=null,qf=null;
+  const cName=inp('조직행동과 리더십');
+  const cRange=inp('1~5강 / 중간고사');
+  const cFocus=inp('귀인이론, 학습이론');
+  const c1=card(secT('설정'),field('과목명 *',cName),field('시험 범위',cRange),field('집중 출제 포인트 (선택)',cFocus));
+  const c2=card(secT('자료 업로드'),dropZone('.pdf','📄','강의안 PDF',f=>lf=f,true),dropZone('.docx,.txt,.md','🎙️','녹음본 (선택)',f=>tf=f,true),dropZone('.pdf,.txt,.docx','📝','기존 퀴즈 (패턴 분석용)',f=>qf=f,true),filnote());
+  const getLabel=d=>`${d.course}${d.range?` (${d.range})`:''} 시험 대비 모의고사를 출제해줘.${d.focus?` 집중 포인트: ${d.focus}`:''} OX 5개, 객관식 5개, 빈칸 3개, 단답형 2개, 서술형 1개.`;
+  getLabel._getData=()=>{
+    if(!cName.value)return{_err:'과목명을 입력해주세요.'};
+    if(!lf&&!tf)return{_err:'파일을 하나 이상 업로드해주세요.'};
+    return{lf,tf,qf,course:cName.value,range:cRange.value,focus:cFocus.value};
+  };
+  return twoCol([c1,c2],{
+    getPrompt:()=>P.mock,getLabel,
+    getDocMeta:(d,t)=>({type:'mock',title:`${d.course}${d.range?` [${d.range}]`:''} 모의고사`,course:d.course,date:d.range,content:t}),
+    extraParts:async d=>{if(!d.qf)return[];const bdata=await b64(d.qf);return[{type:'document',source:{type:'base64',media_type:'application/pdf',data:bdata}},{type:'text',text:'위는 기존 퀴즈 패턴 분석용입니다.'}];}
+  });
+}
+
+/* ═══ Q&A TAB ═══ */
+function mkQA(){
+  let lf=null,tf=null,hist=[];
+  const wrap=el('div','panel');
+  const ctrl=el('div','p-ctrl');
+  const chatBox=el('div');chatBox.style.cssText='flex:1;background:#fff;border-radius:10px;border:1px solid #e8e8e8;display:flex;flex-direction:column;overflow:hidden;min-height:400px;';
+  wrap.appendChild(ctrl);wrap.appendChild(chatBox);
+
+  const cName=inp('민사소송법');
+  ctrl.appendChild(card(secT('강의 자료 업로드'),field('과목명 (선택)',cName),dropZone('.pdf','📄','강의안 PDF',f=>lf=f),dropZone('.docx,.txt,.md','🎙️','녹음본 DOCX / TXT',f=>tf=f),filnote()));
+  const tipCard=card(secT('활용 예시'));
+  ['키워드 심층 파고들기','과제 관련 추가 설명','헷갈리는 개념 비교','교수 강조 포인트 확인'].forEach(t=>{const d=el('div');d.style.cssText='font-size:11px;color:#666;line-height:1.7;';d.textContent='· '+t;tipCard.appendChild(d);});
+  ctrl.appendChild(tipCard);
+  const clrBtn=el('button','btn-g');clrBtn.style.width='100%';clrBtn.textContent='대화 초기화';clrBtn.onclick=()=>{hist=[];renderChat();};
+  ctrl.appendChild(clrBtn);
+
+  const msgArea=el('div','chat-area');
+  const inputWrap=el('div','chat-inp-wrap');
+  const chatInp=el('textarea','inp');chatInp.style.cssText='flex:1;resize:none;height:44px;font-size:13px;line-height:1.6;padding-top:9px;';chatInp.placeholder='질문을 입력하세요… (Enter 전송, Shift+Enter 줄바꿈)';
+  const sendBtn=el('button');sendBtn.style.cssText='background:#1a1a1a;color:#fff;border:none;border-radius:8px;padding:0 16px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;flex-shrink:0;height:44px;transition:all .15s;';sendBtn.textContent='전송';
+  inputWrap.appendChild(chatInp);inputWrap.appendChild(sendBtn);
+  chatBox.appendChild(msgArea);chatBox.appendChild(inputWrap);
+
+  const CHIPS=['"귀인이론 내적/외적 귀인 구분 기준이 뭐야?"','"교수님이 강조한 OB 종속변수가 뭐였지?"','"사해행위 취소권 제척기간 다시 설명해줘"'];
+
+  function renderChat(){
+    msgArea.innerHTML='';
+    if(!hist.length){
+      const em=emptyState('💬','강의 자료 기반 Q&A','강의안과 녹음본을 업로드하고 질문해보세요');
+      em.style.flex='1';
+      CHIPS.forEach(c=>{
+        const chip=el('div');chip.style.cssText='font-size:11px;color:#555;background:#f5f5f5;padding:7px 12px;border-radius:8px;cursor:pointer;border:1px solid #e8e8e8;text-align:left;margin:3px 0;';
+        chip.textContent=c;chip.onclick=()=>{chatInp.value=c.replace(/"/g,'');chatInp.focus();};
+        em.appendChild(chip);
+      });
+      msgArea.appendChild(em);return;
+    }
+    hist.forEach(m=>{
+      const row=el('div');row.style.cssText=`display:flex;flex-direction:column;gap:3px;align-items:${m.r==='u'?'flex-end':'flex-start'};`;
+      const lb=el('div');lb.style.cssText='font-size:10px;color:#bbb;';lb.textContent=m.r==='u'?'나':'AI 튜터';
+      const bub=el('div',m.r==='u'?'b-user':'b-ai');
+      if(m.r==='u')bub.textContent=m.t;else bub.innerHTML=md(m.t);
+      row.appendChild(lb);row.appendChild(bub);msgArea.appendChild(row);
+    });
+    msgArea.scrollTop=msgArea.scrollHeight;
+  }
+
+  let sending=false;
+  async function send(){
+    const q=chatInp.value.trim();if(!q||sending)return;
+    if(!lf&&!tf){alert('강의안 또는 녹음본을 먼저 업로드해주세요.');return;}
+    chatInp.value='';sending=true;sendBtn.disabled=true;sendBtn.innerHTML='<span class="spinner-sm"></span>';
+    hist.push({r:'u',t:q});renderChat();
+    // typing indicator
+    const typing=el('div');typing.style.cssText='display:flex;flex-direction:column;gap:3px;align-items:flex-start;';
+    const tlb=el('div');tlb.style.cssText='font-size:10px;color:#bbb;';tlb.textContent='AI 튜터';
+    const tbub=el('div','b-ai');tbub.innerHTML='<div style="display:flex;gap:4px"><div class="dot d1"></div><div class="dot d2"></div><div class="dot d3"></div></div>';
+    typing.appendChild(tlb);typing.appendChild(tbub);msgArea.appendChild(typing);msgArea.scrollTop=msgArea.scrollHeight;
+    try{
+      const parts=await mkParts(lf,tf,()=>{});
+      const ctx=hist.slice(0,-1).map(m=>`${m.r==='u'?'학생':'AI'}: ${m.t}`).join('\n\n');
+      if(ctx)parts.push({type:'text',text:`[이전 대화]\n${ctx}`});
+      parts.push({type:'text',text:`[학생 질문]\n${q}\n\n위 강의 자료를 근거로 답해줘.`});
+      const text=await api(P.qa,parts,()=>{});
+      hist.push({r:'a',t:text});
+      if(hist.length===2)addDoc({type:'qa',title:`${cName.value||'강의'} Q&A`,course:cName.value||'강의',date:new Date().toLocaleDateString('ko-KR'),content:`Q: ${q}\n\nA: ${text}`});
+    }catch(e){hist.push({r:'a',t:'오류: '+e.message});}
+    finally{sending=false;sendBtn.disabled=false;sendBtn.textContent='전송';renderChat();}
+  }
+
+  sendBtn.onclick=send;
+  chatInp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}};
+  renderChat();
+  return wrap;
+}
+
+/* ═══ VIEWER ═══ */
+function mkViewer(doc){
+  if(!doc){const w=el('div','p-res');w.appendChild(emptyState('📂','보관함에서 문서를 선택해주세요',''));return w;}
+  const w=el('div','p-res');
+  const h=el('div','res-hdr');
+  const info=el('div');
+  const t=el('div');t.style.cssText='font-size:12px;font-weight:700;color:#1a1a1a;';t.textContent=doc.title;
+  const s=el('div');s.style.cssText='font-size:10px;color:#aaa;';s.textContent=doc.at;
+  info.appendChild(t);info.appendChild(s);
+  const btns=el('div');btns.style.cssText='display:flex;gap:6px;';
+  const cp=el('button','btn-g');cp.textContent='복사';cp.onclick=()=>{navigator.clipboard.writeText(doc.content);cp.textContent='✓ 복사됨';setTimeout(()=>cp.textContent='복사',2000);};
+  const dl=el('button','btn-g');dl.textContent='TXT 저장';
+  dl.onclick=()=>{
+    const blob=new Blob([doc.content],{type:'text/plain;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`${doc.title}.txt`;a.click();URL.revokeObjectURL(a.href);
+  };
+  const del=el('button','btn-g');del.style.cssText='color:#be123c;border-color:#fecdd3;';del.textContent='삭제';
+  del.onclick=()=>{if(confirm(`"${doc.title}"을 삭제할까요?`)){delDoc(doc.id);nav('lecture');}};
+  btns.appendChild(cp);btns.appendChild(dl);btns.appendChild(del);
+  h.appendChild(info);h.appendChild(btns);
+  const body=el('div','res-body fade');body.innerHTML=md(doc.content);
+  w.appendChild(h);w.appendChild(body);
+  return w;
+}
+
+/* ═══════════════════════════
+   TREE (강의명별 보관함)
+═══════════════════════════ */
+const TYPE_COLOR={lecture:'#3b82f6',quiz:'#8b5cf6',summary:'#10b981',mock:'#f59e0b',qa:'#ec4899'};
+const TYPE_LABEL={lecture:'해설서',quiz:'퀴즈 해설',summary:'요약 노트',mock:'모의고사',qa:'Q&A'};
+let selDocId=null;
+
+function renderTree(){
+  const el$=document.getElementById('docs-tree');
+  const count=document.getElementById('dc');
+  if(count)count.textContent=DOCS.length;
+  if(!el$)return;
+  el$.innerHTML='';
+  if(!DOCS.length){
+    el$.innerHTML='<div style="text-align:center;padding:20px 0;font-size:11px;color:#bbb;"><div style="font-size:22px;margin-bottom:6px">📂</div>저장된 문서가 없어요.<br>생성하면 자동 저장됩니다.</div>';
+    return;
+  }
+  const courses=[...new Set(DOCS.map(d=>d.course))];
+  courses.forEach(course=>{
+    // course group header
+    const grpHdr=el('div');
+    grpHdr.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px;margin-top:8px;';
+    const grpLbl=el('div');
+    grpLbl.style.cssText='font-size:10px;font-weight:700;color:#888;letter-spacing:.04em;';
+    grpLbl.textContent=course;
+    // export all in course
+    const expBtn=el('button');
+    expBtn.style.cssText='background:transparent;border:none;font-size:10px;color:#bbb;cursor:pointer;padding:0 2px;font-family:inherit;';
+    expBtn.title=`${course} 전체 TXT 저장`;expBtn.textContent='↓ 전체';
+    expBtn.onclick=()=>{
+      const courseDocs=DOCS.filter(d=>d.course===course);
+      const all=courseDocs.map(d=>`=== ${d.title} (${d.at}) ===\n\n${d.content}`).join('\n\n\n');
+      const blob=new Blob([all],{type:'text/plain;charset=utf-8'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download=`${course}_전체.txt`;a.click();URL.revokeObjectURL(a.href);
+    };
+    grpHdr.appendChild(grpLbl);grpHdr.appendChild(expBtn);
+    el$.appendChild(grpHdr);
+
+    // type sub-groups
+    const TYPES=['lecture','quiz','summary','mock','qa'];
+    TYPES.forEach(type=>{
+      const typeDocs=DOCS.filter(d=>d.course===course&&d.type===type);
+      if(!typeDocs.length)return;
+      const typeHdr=el('div');typeHdr.style.cssText='font-size:9px;color:#bbb;padding:4px 4px 2px;display:flex;align-items:center;gap:4px;';
+      const dot=el('span');dot.style.cssText=`width:5px;height:5px;border-radius:50%;background:${TYPE_COLOR[type]};display:inline-block;`;
+      typeHdr.appendChild(dot);typeHdr.appendChild(document.createTextNode(TYPE_LABEL[type]));
+      el$.appendChild(typeHdr);
+      typeDocs.forEach(doc=>{
+        const item=el('div',`doc-item${selDocId===doc.id?' sel':''}`);
+        const name=el('div');name.style.cssText='font-size:11px;font-weight:500;color:#555;line-height:1.4;';name.textContent=doc.title;
+        const date=el('div');date.style.cssText='font-size:9px;color:#bbb;margin-top:1px;';date.textContent=doc.at;
+        item.appendChild(name);item.appendChild(date);
+        item.onclick=()=>{selDocId=doc.id;setSidebarSec('docs');nav('viewer',doc);};
+        el$.appendChild(item);
+      });
+    });
+  });
+}
+
+/* ═══════════════════════════
+   NAVIGATION
+═══════════════════════════ */
+const TABS=[
+  {id:'lecture',icon:'📚',label:'강의 해설서'},
+  {id:'quiz',icon:'✏️',label:'퀴즈 해설'},
+  {id:'summary',icon:'📋',label:'요약 노트'},
+  {id:'mock',icon:'🎯',label:'모의고사'},
+  {id:'qa',icon:'💬',label:'Q&A'},
+];
+
+const panelCache={};
+let curTab='lecture';
+
+function nav(tabId,docArg){
+  curTab=tabId;
+  if(docArg&&docArg.id)selDocId=docArg.id;
+  const tab=TABS.find(t=>t.id===tabId)||{icon:'📂',label:'보관함'};
+  document.getElementById('tb-icon').textContent=tabId==='viewer'?'📂':tab.icon;
+  document.getElementById('tb-title').textContent=tabId==='viewer'&&docArg?docArg.title:tab.label;
+  const content=document.getElementById('content');
+  content.innerHTML='';
+  if(tabId==='viewer'){content.appendChild(mkViewer(docArg||DOCS.find(d=>d.id===selDocId)));setSidebarSec('docs');}
+  else{
+    if(!panelCache[tabId]){
+      if(tabId==='lecture')panelCache[tabId]=mkLecture();
+      else if(tabId==='quiz')panelCache[tabId]=mkQuiz();
+      else if(tabId==='summary')panelCache[tabId]=mkSummary();
+      else if(tabId==='mock')panelCache[tabId]=mkMock();
+      else if(tabId==='qa')panelCache[tabId]=mkQA();
+    }
+    content.appendChild(panelCache[tabId]);
+  }
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===tabId));
+  document.querySelectorAll('.m-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===tabId));
+  renderTree();
+}
+
+/* ═══════════════════════════
+   SIDEBAR SECTION
+═══════════════════════════ */
+function setSidebarSec(sec){
+  document.getElementById('s-nav').style.display=sec==='nav'?'block':'none';
+  document.getElementById('s-docs').style.display=sec==='docs'?'block':'none';
+  document.querySelectorAll('.s-tog').forEach(b=>{
+    const a=b.dataset.s===sec;
+    b.style.background=a?'#1a1a1a':'transparent';
+    b.style.color=a?'#fff':'#888';
+    b.style.border=a?'1px solid #1a1a1a':'1px solid #e8e8e8';
+  });
+}
+
+/* ═══════════════════════════
+   INIT
+═══════════════════════════ */
+// tab nav
+const tabList=document.getElementById('tab-list');
+TABS.forEach(t=>{
+  const b=el('button','tab-btn');b.dataset.t=t.id;
+  b.innerHTML=`<span style="font-size:14px">${t.icon}</span><span>${t.label}</span>`;
+  b.onclick=()=>nav(t.id);tabList.appendChild(b);
+});
+
+// mobile nav
+const mobNav=document.getElementById('mob-nav');
+[...TABS,{id:'vault',icon:'📂',label:'보관함'}].forEach(t=>{
+  const b=el('button','m-btn');b.dataset.t=t.id==='vault'?'viewer':t.id;
+  b.innerHTML=`<span>${t.icon}</span><span>${t.id==='vault'?`보관함`:t.label}</span>`;
+  b.onclick=()=>t.id==='vault'?nav('viewer'):nav(t.id);
+  mobNav.appendChild(b);
+});
+
+// sidebar section toggle
+document.querySelectorAll('.s-tog').forEach(b=>b.onclick=()=>setSidebarSec(b.dataset.s));
+setSidebarSec('nav');
+
+// API key
+const ki=document.getElementById('k-inp');
+const savedKey=localStorage.getItem('so_key');
+if(savedKey){
+  ki.value=savedKey;
+  const ks=document.getElementById('k-save');
+  ks.textContent='✓ 저장됨';ks.style.background='#f0faf4';ks.style.color='#2a7a4a';ks.style.border='1px solid #bbf7d0';
+  document.getElementById('k-link').style.display='none';
+}
+document.getElementById('k-eye').onclick=()=>ki.type=ki.type==='password'?'text':'password';
+document.getElementById('k-save').onclick=()=>{
+  const v=ki.value.trim();if(!v)return;
+  localStorage.setItem('so_key',v);
+  const ks=document.getElementById('k-save');
+  ks.textContent='✓ 저장됨';ks.style.background='#f0faf4';ks.style.color='#2a7a4a';ks.style.border='1px solid #bbf7d0';
+  document.getElementById('k-link').style.display='none';
+};
+
+// boot
+renderTree();
+nav('lecture');
+</script>
+</body>
+</html>
